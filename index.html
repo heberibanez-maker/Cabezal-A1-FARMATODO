@@ -216,7 +216,7 @@ const SUPA_URL = 'https://zvfowuhxecdojhmosvqy.supabase.co';
 const SUPA_KEY = 'sb_publishable_CSNgW03bx8kONmNxX0gK2w_Tu-4BHXe';
 const sb = supabase.createClient(SUPA_URL, SUPA_KEY, {
   auth: {
-    flowType: 'implicit',
+    flowType: 'pkce',
     detectSessionInUrl: false,
     persistSession: true,
     autoRefreshToken: true,
@@ -280,7 +280,7 @@ async function cargarUsuario(email) {
 
 // ── AUTH ──
 async function loginPassword() {
-  const email = document.getElementById('emailInput').value.trim();
+  const email = document.getElementById('emailInput').value.trim().toLowerCase();
   const pass  = document.getElementById('passInput').value;
   if (!email) return showMsg('authMsg','error','Ingresa tu correo.');
   if (!email.endsWith('@farmatodo.com')) return showMsg('authMsg','error','Solo correos @farmatodo.com.');
@@ -289,33 +289,28 @@ async function loginPassword() {
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Ingresando...';
   try {
-    // Usar fetch directo a la API REST para evitar bloqueo de file://
-    const res = await fetch(`${SUPA_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPA_KEY,
-      },
-      body: JSON.stringify({ email, password: pass })
-    });
-    const data = await res.json();
-    if (!res.ok || data.error) {
-      showMsg('authMsg','error', data.error_description || 'Correo o contraseña incorrectos.');
+    // Metodo nativo de Supabase (evita problemas de CORS del fetch directo)
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+
+    if (error) {
+      showMsg('authMsg','error', error.message || 'Correo o contraseña incorrectos.');
       btn.disabled = false; btn.textContent = 'Ingresar';
       return;
     }
-    // Guardar sesion manualmente
+    if (!data.session || !data.user) {
+      showMsg('authMsg','error','Error en autenticación. Intenta de nuevo.');
+      btn.disabled = false; btn.textContent = 'Ingresar';
+      return;
+    }
+
+    // Guardar sesion manualmente (respaldo ademas del manejo interno de supabase)
     localStorage.setItem('ftd-cabezal-auth', JSON.stringify({
-      access_token: data.access_token,
-      refresh_token: data.refresh_token,
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
       user: data.user,
-      expires_at: Date.now() + (data.expires_in * 1000)
+      expires_at: Date.now() + (data.session.expires_in * 1000)
     }));
-    // Establecer sesion en el cliente de Supabase
-    await sb.auth.setSession({
-      access_token: data.access_token,
-      refresh_token: data.refresh_token
-    });
+
     await cargarUsuario(data.user.email);
   } catch(err) {
     showMsg('authMsg','error','Error de conexión. Verifica tu internet.');
@@ -796,5 +791,8 @@ function verDetalleSKU(s) {
   document.body.appendChild(modal);
 }
 
-// Iniciar la app cuando carga
+// Iniciar la app cuando carga la pagina
 init();
+</script>
+</body>
+</html>
