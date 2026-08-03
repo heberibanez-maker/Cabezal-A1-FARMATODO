@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cabezal A1 — Farmatodo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0D2163;--blue:#4472C4;--lb:#EEF3FB;
+  --green:#2E7D32;--amber:#E8A827;--red:#C0392B;
+  --w:#ffffff;--g50:#f8f9fa;--g100:#f1f3f5;--g200:#e9ecef;
+  --g400:#adb5bd;--g600:#6c757d;--g800:#343a40;
+  --r:8px;
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--g100);color:var(--g800);min-height:100vh}
+
+/* ── AUTH ── */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:var(--w);border-radius:16px;border:1px solid var(--g200);width:100%;max-width:400px;overflow:hidden}
+.auth-head{background:var(--navy);padding:28px 32px;text-align:center}
+.auth-logo{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:36px;height:36px;margin:0 auto 12px}
+.lp{background:var(--blue)}
+.lp:nth-child(1){border-radius:40% 0 0 0}.lp:nth-child(2){border-radius:0 40% 0 0}
+.lp:nth-child(3){border-radius:0 0 0 40%}.lp:nth-child(4){border-radius:0 0 40% 0}
+.auth-brand{color:#fff;font-size:18px;font-weight:600;letter-spacing:1px;margin-bottom:4px}
+.auth-sub{color:rgba(255,255,255,.55);font-size:12px}
+.auth-body{padding:28px 32px}
+.auth-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.auth-desc{font-size:13px;color:var(--g600);margin-bottom:20px;line-height:1.5}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.field input{width:100%;padding:9px 12px;font-size:14px;border:1px solid var(--g200);border-radius:var(--r);background:var(--g50);color:var(--g800);outline:none;transition:border-color .15s}
+.field input:focus{border-color:var(--blue);background:var(--w)}
+.btn-primary{width:100%;padding:10px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;transition:opacity .15s}
+.btn-primary:hover{opacity:.88}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.auth-note{font-size:12px;color:var(--g400);text-align:center;margin-top:14px}
+.msg{padding:10px 14px;border-radius:var(--r);font-size:13px;margin-bottom:14px;display:none}
+.msg.error{background:#FFEBEE;color:#B71C1C;border:1px solid #FFCDD2}
+.msg.success{background:#E8F5E9;color:#1B5E20;border:1px solid #C8E6C9}
+.msg.show{display:block}
+
+/* ── LAYOUT ── */
+.app{display:none;flex-direction:column;min-height:100vh}
+.app.show{display:flex}
+.topbar{background:var(--navy);padding:0 24px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-left{display:flex;align-items:center;gap:12px}
+.top-logo{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:24px;height:24px}
+.top-lp{background:var(--blue)}
+.top-lp:nth-child(1){border-radius:40% 0 0 0}.top-lp:nth-child(2){border-radius:0 40% 0 0}
+.top-lp:nth-child(3){border-radius:0 0 0 40%}.top-lp:nth-child(4){border-radius:0 0 40% 0}
+.top-brand{color:#fff;font-size:13px;font-weight:600;letter-spacing:.8px}
+.top-sep{color:rgba(255,255,255,.25);font-size:16px}
+.top-section{color:rgba(255,255,255,.8);font-size:13px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.top-role{background:rgba(255,255,255,.15);color:rgba(255,255,255,.85);font-size:11px;padding:3px 10px;border-radius:12px}
+.top-user{color:rgba(255,255,255,.6);font-size:12px}
+.btn-logout{background:none;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);font-size:11px;padding:4px 10px;border-radius:6px;cursor:pointer}
+.btn-logout:hover{background:rgba(255,255,255,.1)}
+
+.main{flex:1;padding:24px;max-width:1100px;margin:0 auto;width:100%}
+
+/* ── CARDS ── */
+.card{background:var(--w);border-radius:12px;border:1px solid var(--g200);overflow:hidden;margin-bottom:16px}
+.card-head{padding:14px 18px;border-bottom:1px solid var(--g100);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:14px;font-weight:600}
+.card-body{padding:18px}
+
+/* ── FORM ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.form-grid.one{grid-template-columns:1fr}
+.form-grid.three{grid-template-columns:1fr 1fr 1fr}
+.f{display:flex;flex-direction:column;gap:4px}
+.f label{font-size:11px;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.05em}
+.f input,.f select{padding:7px 10px;font-size:13px;border:1px solid var(--g200);border-radius:6px;background:var(--g50);color:var(--g800);outline:none;width:100%}
+.f input:focus,.f select:focus{border-color:var(--blue);background:var(--w)}
+.f .hint{font-size:10px;color:var(--g400)}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 16px;font-size:13px;font-weight:500;border-radius:6px;cursor:pointer;border:none;transition:opacity .15s}
+.btn:hover{opacity:.88}
+.btn-navy{background:var(--navy);color:#fff}
+.btn-green{background:var(--green);color:#fff}
+.btn-outline{background:var(--w);color:var(--g800);border:1px solid var(--g200)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-full{width:100%;margin-top:8px}
+
+/* ── METRICS ── */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.metric{background:var(--w);border-radius:10px;border:1px solid var(--g200);padding:14px 16px}
+.metric-label{font-size:11px;color:var(--g600);margin-bottom:4px}
+.metric-value{font-size:24px;font-weight:500;color:var(--g800)}
+.metric-sub{font-size:11px;color:var(--g400);margin-top:2px}
+
+/* ── SKU LIST ── */
+.sku-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--g100)}
+.sku-item:last-child{border-bottom:none}
+.sku-code{font-size:11px;color:var(--g400);font-family:monospace;margin-bottom:2px}
+.sku-name{font-size:14px;font-weight:500}
+.sku-tags{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border-radius:8px;font-weight:500}
+.tag-estrella{background:#FFF8E1;color:#7A4A00;border:1px solid #F5CC6A}
+.tag-plancha{background:var(--g100);color:var(--g600);border:1px solid var(--g200)}
+.tag-prov{background:var(--lb);color:#1A3A7A;border:1px solid #B5D4F4}
+.tag-tiendas{background:#E8F5E9;color:var(--green);border:1px solid #C8E6C9}
+.sku-status{display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;padding:3px 10px;border-radius:10px;font-weight:500;white-space:nowrap}
+.b-pendiente{background:#FFF3E0;color:#E65100}
+.b-aprobado{background:#E8F5E9;color:var(--green)}
+
+/* ── CALCULO ── */
+.cab-section{background:var(--g50);border-radius:8px;padding:14px;margin-bottom:10px;border:1px solid var(--g200)}
+.cab-title{font-size:12px;font-weight:600;color:var(--g600);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.cab-title span{padding:2px 8px;border-radius:6px;font-size:10px}
+.c180 span{background:#EEF3FB;color:#0D2163}
+.c160 span{background:#E8F5E9;color:#1B5E20}
+.total-bar{background:var(--lb);border:1px solid var(--blue);border-radius:8px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;margin:12px 0}
+.total-bar-label{font-size:12px;color:var(--blue);font-weight:500}
+.total-bar-value{font-size:22px;font-weight:600;color:var(--navy)}
+
+/* ── TRACKER ── */
+.tracker-list{list-style:none}
+.tracker-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--g100)}
+.tracker-item:last-child{border-bottom:none}
+.t-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.t-label{flex:1;font-size:13px}
+.t-status{font-size:11px;font-weight:500;padding:2px 8px;border-radius:8px}
+.ts-ok{background:#E8F5E9;color:var(--green)}
+.ts-pending{background:#FFF3E0;color:#E65100}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:40px 20px;color:var(--g400)}
+.empty-icon{font-size:32px;margin-bottom:10px}
+
+/* ── LOADING ── */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── PERIODO BANNER ── */
+.periodo-banner{background:var(--navy);border-radius:10px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;color:#fff}
+.pb-label{font-size:11px;color:rgba(255,255,255,.55);margin-bottom:2px}
+.pb-value{font-size:16px;font-weight:600}
+.pb-badge{background:rgba(255,255,255,.15);color:rgba(255,255,255,.8);font-size:11px;padding:4px 12px;border-radius:12px}
+
+/* ── NOTIF ── */
+.notif-item{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--g50);border:1px solid var(--g200);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.notif-item:hover{border-color:var(--g400)}
+.notif-left{display:flex;align-items:center;gap:10px}
+.notif-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px}
+
+@media(max-width:600px){
+  .form-grid{grid-template-columns:1fr}
+  .form-grid.three{grid-template-columns:1fr 1fr}
+  .main{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ── AUTH ── -->
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-logo">
+        <div class="lp"></div><div class="lp"></div>
+        <div class="lp"></div><div class="lp"></div>
+      </div>
+      <div class="auth-brand">FARMATODO</div>
+      <div class="auth-sub">Cabezal A1 · Sistema de Promociones</div>
+    </div>
+    <div class="auth-body">
+      <div class="auth-title">Ingresar</div>
+      <div class="auth-desc">Usa tu correo corporativo <strong>@farmatodo.com</strong>.</div>
+      <div class="msg" id="authMsg"></div>
+      <div id="emailStep">
+        <div class="field">
+          <label>Correo corporativo</label>
+          <input type="email" id="emailInput" placeholder="tu.nombre@farmatodo.com" autocomplete="email">
+        </div>
+        <div class="field">
+          <label>Contraseña</label>
+          <input type="password" id="passInput" placeholder="Tu contraseña" autocomplete="current-password">
+        </div>
+        <button class="btn-primary" id="btnLogin" onclick="loginPassword()">Ingresar</button>
+        <div class="auth-note">Solo correos @farmatodo.com</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div class="app" id="appWrap">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="top-logo">
+        <div class="top-lp"></div><div class="top-lp"></div>
+        <div class="top-lp"></div><div class="top-lp"></div>
+      </div>
+      <span class="top-brand">FARMATODO</span>
+      <span class="top-sep">·</span>
+      <span class="top-section" id="topSection">Cabezal A1</span>
+    </div>
+    <div class="topbar-right">
+      <span class="top-role" id="topRole">—</span>
+      <span class="top-user" id="topUser">—</span>
+      <button class="btn-logout" onclick="logout()">Salir</button>
+    </div>
+  </div>
+  <div class="main" id="mainContent"></div>
+</div>
+
+<script>
+const SUPA_URL = 'https://zvfowuhxecdojhmosvqy.supabase.co';
+const SUPA_KEY = 'sb_publishable_CSNgW03bx8kONmNxX0gK2w_Tu-4BHXe';
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY, {
+  auth: {
+    flowType: 'implicit',
+    detectSessionInUrl: false,
+    persistSession: true,
+    autoRefreshToken: true,
+    storageKey: 'ftd-cabezal-auth',
+  },
+  global: {
+    headers: { 'X-Client-Info': 'farmatodo-cabezal/1.0' }
+  }
+});
+
+let currentUser = null;
+let currentRol = null;
+let periodoActivo = null;
+
+// ── INIT ──
+async function init() {
+  // Intentar restaurar sesion desde localStorage
+  const stored = localStorage.getItem('ftd-cabezal-auth');
+  if (stored) {
+    try {
+      const session = JSON.parse(stored);
+      if (session.expires_at > Date.now()) {
+        await sb.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token
+        });
+        await cargarUsuario(session.user.email);
+        return;
+      } else {
+        localStorage.removeItem('ftd-cabezal-auth');
+      }
+    } catch(e) {
+      localStorage.removeItem('ftd-cabezal-auth');
+    }
+  }
+
+  // Intentar sesion activa del cliente
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      await cargarUsuario(session.user.email);
+      return;
+    }
+  } catch(e) {}
+
+  mostrarAuth();
+}
+
+async function cargarUsuario(email) {
+  const { data, error } = await sb.from('usuarios')
+    .select('*').eq('email', email).eq('activo', true).single();
+  if (error || !data) {
+    showMsg('authMsg', 'error', 'Tu correo no tiene acceso al sistema. Contacta a Reabastecimiento.');
+    await sb.auth.signOut();
+    return;
+  }
+  currentUser = data;
+  currentRol = data.rol;
+  mostrarApp();
+}
+
+// ── AUTH ──
+async function loginPassword() {
+  const email = document.getElementById('emailInput').value.trim();
+  const pass  = document.getElementById('passInput').value;
+  if (!email) return showMsg('authMsg','error','Ingresa tu correo.');
+  if (!email.endsWith('@farmatodo.com')) return showMsg('authMsg','error','Solo correos @farmatodo.com.');
+  if (!pass) return showMsg('authMsg','error','Ingresa tu contraseña.');
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Ingresando...';
+  try {
+    // Usar fetch directo a la API REST para evitar bloqueo de file://
+    const res = await fetch(`${SUPA_URL}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPA_KEY,
+      },
+      body: JSON.stringify({ email, password: pass })
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      showMsg('authMsg','error', data.error_description || 'Correo o contraseña incorrectos.');
+      btn.disabled = false; btn.textContent = 'Ingresar';
+      return;
+    }
+    // Guardar sesion manualmente
+    localStorage.setItem('ftd-cabezal-auth', JSON.stringify({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      user: data.user,
+      expires_at: Date.now() + (data.expires_in * 1000)
+    }));
+    // Establecer sesion en el cliente de Supabase
+    await sb.auth.setSession({
+      access_token: data.access_token,
+      refresh_token: data.refresh_token
+    });
+    await cargarUsuario(data.user.email);
+  } catch(err) {
+    showMsg('authMsg','error','Error de conexión. Verifica tu internet.');
+    btn.disabled = false; btn.textContent = 'Ingresar';
+  }
+}
+
+async function logout() {
+  localStorage.removeItem('ftd-cabezal-auth');
+  await sb.auth.signOut();
+  currentUser = null; currentRol = null;
+  mostrarAuth();
+}
+
+function mostrarAuth() {
+  document.getElementById('authWrap').style.display = 'flex';
+  document.getElementById('appWrap').classList.remove('show');
+}
+
+function mostrarApp() {
+  document.getElementById('authWrap').style.display = 'none';
+  document.getElementById('appWrap').classList.add('show');
+  const roles = { comercial:'Comercial', retail_media:'Retail Media', reabastecimiento:'Reabastecimiento', admin:'Admin' };
+  document.getElementById('topRole').textContent = roles[currentRol] || currentRol;
+  document.getElementById('topUser').textContent = currentUser.nombre || currentUser.email;
+  cargarPeriodoActivo().then(() => renderVista());
+}
+
+async function cargarPeriodoActivo() {
+  const { data } = await sb.from('periodos').select('*').eq('estado','activo').order('created_at',{ascending:false}).limit(1);
+  periodoActivo = data && data.length > 0 ? data[0] : null;
+}
+
+// ── RENDER POR ROL ──
+function renderVista() {
+  if (currentRol === 'comercial') renderComercial();
+  else if (currentRol === 'retail_media') renderRetailMedia();
+  else renderReabastecimiento();
+}
+
+// ════════════════════════════════════════
+//  VISTA COMERCIAL
+// ════════════════════════════════════════
+async function renderComercial() {
+  document.getElementById('topSection').textContent = 'Selección de SKUs';
+  const main = document.getElementById('mainContent');
+
+  const ssCard = `
+    <div class="card" style="border-left:3px solid var(--blue)">
+      <div class="card-head">
+        <span class="card-title">Stock Status</span>
+        <span id="ssStatus" style="font-size:11px;color:var(--g400)">Sube el SS para que los SKUs se completen solos</span>
+      </div>
+      <div class="card-body" style="padding:14px 18px">
+        <div id="ssDropZone" onclick="document.getElementById('ssFileInput').click()"
+          style="border:2px dashed var(--g200);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:border-color .15s"
+          onmouseover="this.style.borderColor='var(--blue)'" onmouseout="this.style.borderColor='var(--g200)'"
+          ondragover="event.preventDefault();this.style.borderColor='var(--blue)'"
+          ondragleave="this.style.borderColor='var(--g200)'"
+          ondrop="handleSSDrop(event)">
+          <div style="font-size:24px;margin-bottom:6px">📊</div>
+          <div style="font-size:13px;font-weight:500;color:var(--g800)">Arrastra el SS.xlsx aquí</div>
+          <div style="font-size:12px;color:var(--g400);margin-top:4px">o haz clic para seleccionar</div>
+        </div>
+        <input type="file" id="ssFileInput" accept=".xlsx,.xls" style="display:none" onchange="procesarSS(this.files[0])">
+        <div id="ssProgress" style="display:none;margin-top:12px">
+          <div style="background:var(--g100);border-radius:4px;height:6px;overflow:hidden">
+            <div id="ssBar" style="background:var(--blue);height:100%;width:0%;transition:width .3s;border-radius:4px"></div>
+          </div>
+          <div id="ssMsg" style="font-size:12px;color:var(--g600);margin-top:6px;text-align:center">Procesando...</div>
+        </div>
+      </div>
+    </div>`;
+
+  if (!periodoActivo) {
+    main.innerHTML = ssCard + `
+      <div class="card">
+        <div class="card-head"><span class="card-title">Nuevo período</span></div>
+        <div class="card-body">
+          <div class="form-grid">
+            <div class="f"><label>Nombre del período</label><input id="pNombre" placeholder="ej. 22 al 28 de Junio"></div>
+            <div class="f"><label>Fecha inicio</label><input type="date" id="pInicio"></div>
+            <div class="f"><label>Fecha fin</label><input type="date" id="pFin"></div>
+          </div>
+          <button class="btn btn-navy btn-full" onclick="crearPeriodo()">Crear período y agregar SKUs</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const { data: skus } = await sb.from('skus_periodo').select('*').eq('periodo_id', periodoActivo.id).order('plancha');
+
+  main.innerHTML = `
+    ${bannerPeriodo()}
+    ${ssCard}
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">SKUs del período</span>
+        <button class="btn btn-navy btn-sm" onclick="abrirAgregarSKU()">+ Agregar SKU</button>
+      </div>
+      <div class="card-body" id="skuList">
+        ${skus && skus.length > 0 ? skus.map(s => skuCard(s)).join('') : '<div class="empty"><div class="empty-icon">📦</div>Aún no hay SKUs. Agrega el primero.</div>'}
+      </div>
+    </div>
+    <div class="card" id="addSkuCard" style="display:none">
+      <div class="card-head"><span class="card-title">Agregar SKU</span></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="f"><label>Código SKU</label><input id="skuCodigo" type="number" placeholder="ej. 115212476" oninput="buscarSKU(this.value)"></div>
+          <div class="f"><label>Plancha</label>
+            <select id="skuPlancha" onchange="toggleDescuento(this.value)">
+              <option value="Plancha 1 (estrella)">Plancha 1 (estrella)</option>
+              <option value="Plancha 2">Plancha 2</option>
+              <option value="Plancha 3">Plancha 3</option>
+              <option value="Plancha 4">Plancha 4</option>
+              <option value="Plancha 5">Plancha 5</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid" id="skuInfoRow" style="display:none">
+          <div class="f"><label>Nombre</label><input id="skuNombre" readonly style="background:#f8f9fa"></div>
+          <div class="f"><label>Proveedor</label><input id="skuProv" readonly style="background:#f8f9fa"></div>
+          <div class="f"><label>Tiendas asociadas</label><input id="skuTiendas" readonly style="background:#f8f9fa"></div>
+          <div class="f" id="descField" style="display:none"><label>% Descuento</label><input id="skuDesc" type="number" placeholder="ej. 20"></div>
+        </div>
+        <div class="f" style="margin-bottom:10px"><label>Observaciones</label><input id="skuObs" placeholder="opcional"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-navy" onclick="guardarSKU()">Guardar SKU</button>
+          <button class="btn btn-outline" onclick="cerrarAgregarSKU()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+    ${skus && skus.length > 0 ? `<button class="btn btn-navy btn-full" onclick="enviarARetailMedia()">📤 Enviar a Retail Media</button>` : ''}
+  `;
+}
+
+function abrirAgregarSKU() { document.getElementById('addSkuCard').style.display='block'; }
+function cerrarAgregarSKU() { document.getElementById('addSkuCard').style.display='none'; }
+
+let buscarTimer = null;
+async function buscarSKU(val) {
+  clearTimeout(buscarTimer);
+  if (!val || val.length < 5) {
+    document.getElementById('skuInfoRow').style.display = 'none';
+    return;
+  }
+  buscarTimer = setTimeout(async () => {
+    const { data } = await sb.from('stock_status').select('*').eq('sku', parseInt(val)).maybeSingle();
+    if (data) {
+      document.getElementById('skuNombre').value = data.descripcion || '';
+      document.getElementById('skuProv').value   = data.proveedor   || '';
+      document.getElementById('skuTiendas').value = data.tiendas_asociadas || 0;
+      document.getElementById('skuInfoRow').style.display = 'grid';
+    } else {
+      document.getElementById('skuNombre').value  = '';
+      document.getElementById('skuProv').value    = '';
+      document.getElementById('skuTiendas').value = '';
+      document.getElementById('skuInfoRow').style.display = 'grid';
+      document.getElementById('skuNombre').placeholder = 'SKU no encontrado en SS';
+    }
+  }, 500);
+}
+
+async function guardarSKU() {
+  const sku = parseInt(document.getElementById('skuCodigo').value);
+  if (!sku) return alert('Ingresa un código SKU válido.');
+
+  let nombre   = document.getElementById('skuNombre').value;
+  let proveedor = document.getElementById('skuProv').value;
+  let tiendas  = parseInt(document.getElementById('skuTiendas').value) || 0;
+
+  // Si no tiene nombre buscar en SS
+  if (!nombre) {
+    const { data: ss } = await sb.from('stock_status').select('*').eq('sku', sku).maybeSingle();
+    if (ss) { nombre = ss.descripcion || ''; proveedor = ss.proveedor || ''; tiendas = ss.tiendas_asociadas || 0; }
+  }
+
+  const plancha = document.getElementById('skuPlancha').value;
+  const descPct = parseFloat(document.getElementById('skuDesc').value) || null;
+  const obs     = document.getElementById('skuObs').value;
+
+  await sb.from('skus_periodo').upsert(
+    { periodo_id: periodoActivo.id, sku, nombre, proveedor, tiendas_asociadas: tiendas, plancha, descuento_pct: descPct, observaciones: obs },
+    { onConflict: 'periodo_id,sku' }
+  );
+  cerrarAgregarSKU();
+  renderComercial();
+}
+
+async function crearPeriodo() {
+  const nombre = document.getElementById('pNombre').value;
+  const inicio = document.getElementById('pInicio').value;
+  const fin = document.getElementById('pFin').value;
+  if (!nombre || !inicio || !fin) return alert('Completa todos los campos.');
+  const { data } = await sb.from('periodos').insert({ nombre, fecha_inicio: inicio, fecha_fin: fin, estado:'activo', creado_por: currentUser.id }).select().single();
+  periodoActivo = data;
+  renderComercial();
+}
+
+async function enviarARetailMedia() {
+  await sb.from('historial').insert({ periodo_id: periodoActivo.id, usuario_id: currentUser.id, accion: 'enviado_retail_media', detalle: { timestamp: new Date().toISOString() } });
+  alert('✅ Notificación enviada a Retail Media.\nPueden ingresar y calcular las unidades del Cabezal A1.');
+}
+
+// ════════════════════════════════════════
+//  VISTA RETAIL MEDIA
+// ════════════════════════════════════════
+async function renderRetailMedia() {
+  document.getElementById('topSection').textContent = 'Cálculo de unidades A1';
+  const main = document.getElementById('mainContent');
+  if (!periodoActivo) { main.innerHTML = `<div class="empty"><div class="empty-icon">⏳</div>No hay período activo. Espera que Comercial inicie el proceso.</div>`; return; }
+  const { data: skus } = await sb.from('skus_periodo').select(`*, calculo_a1(*)`).eq('periodo_id', periodoActivo.id).order('plancha');
+  if (!skus || skus.length === 0) { main.innerHTML = `${bannerPeriodo()}<div class="empty"><div class="empty-icon">📦</div>Comercial aún no ha cargado los SKUs.</div>`; return; }
+
+  const total_aprobados = skus.filter(s => s.calculo_a1 && s.calculo_a1[0]?.estado === 'aprobado').length;
+
+  main.innerHTML = `
+    ${bannerPeriodo()}
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">Total SKUs</div><div class="metric-value">${skus.length}</div><div class="metric-sub">del período</div></div>
+      <div class="metric"><div class="metric-label">Aprobados</div><div class="metric-value" style="color:var(--green)">${total_aprobados}</div><div class="metric-sub">de ${skus.length}</div></div>
+      <div class="metric"><div class="metric-label">Pendientes</div><div class="metric-value" style="color:#E65100">${skus.length - total_aprobados}</div><div class="metric-sub">por calcular</div></div>
+    </div>
+    <div id="skusCalculo">
+      ${skus.map(s => calcuCard(s)).join('')}
+    </div>
+  `;
+}
+
+function calcuCard(s) {
+  const calc = s.calculo_a1 && s.calculo_a1[0] ? s.calculo_a1[0] : null;
+  const aprobado = calc?.estado === 'aprobado';
+  const total = calc ? (calc.caras_180*calc.prof_180*calc.tiendas_180)+(calc.caras_160*calc.prof_160*calc.tiendas_160) : 0;
+  return `
+    <div class="card" id="calc-${s.id}">
+      <div class="card-head">
+        <div>
+          <div style="font-size:11px;color:var(--g400);font-family:monospace">${s.sku}</div>
+          <div class="card-title">${s.nombre || '—'}</div>
+        </div>
+        <span class="badge ${aprobado ? 'b-aprobado' : 'b-pendiente'}">${aprobado ? 'Aprobado' : 'Pendiente'}</span>
+      </div>
+      <div class="card-body">
+        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+          <span class="tag tag-plancha">${s.plancha}</span>
+          <span class="tag tag-prov">${s.proveedor||'—'}</span>
+        </div>
+        <div class="cab-section c180">
+          <div class="cab-title">Cabezal 1.80m <span>1.80m</span></div>
+          <div class="form-grid three">
+            <div class="f"><label>Caras</label><input type="number" id="c180_${s.id}" value="${calc?.caras_180||0}" min="0" oninput="calcularTotal('${s.id}')"></div>
+            <div class="f"><label>Pres. por cara</label><input type="number" id="p180_${s.id}" value="${calc?.prof_180||2}" min="1" oninput="calcularTotal('${s.id}')"></div>
+            <div class="f"><label>Tiendas</label><input type="number" id="t180_${s.id}" value="${calc?.tiendas_180||s.tiendas_asociadas||0}" min="0" oninput="calcularTotal('${s.id}')"></div>
+          </div>
+        </div>
+        <div class="cab-section c160">
+          <div class="cab-title">Cabezal 1.60m <span>1.60m</span></div>
+          <div class="form-grid three">
+            <div class="f"><label>Caras</label><input type="number" id="c160_${s.id}" value="${calc?.caras_160||0}" min="0" oninput="calcularTotal('${s.id}')"></div>
+            <div class="f"><label>Pres. por cara</label><input type="number" id="p160_${s.id}" value="${calc?.prof_160||1}" min="1" oninput="calcularTotal('${s.id}')"></div>
+            <div class="f"><label>Tiendas</label><input type="number" id="t160_${s.id}" value="${calc?.tiendas_160||0}" min="0" oninput="calcularTotal('${s.id}')"></div>
+          </div>
+        </div>
+        <div class="total-bar">
+          <span class="total-bar-label">Total unidades A1</span>
+          <span class="total-bar-value" id="total_${s.id}">${total.toLocaleString('es-VE')}</span>
+        </div>
+        <div class="f" style="margin-bottom:12px"><label>Observaciones</label><input id="obs_${s.id}" value="${calc?.observaciones||''}" placeholder="opcional"></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-green" onclick="aprobarCalculo('${s.id}','${calc?.id||''}')">✓ Aprobar</button>
+          <button class="btn btn-outline" onclick="guardarCalculo('${s.id}','${calc?.id||''}')">Guardar borrador</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function calcularTotal(skuId) {
+  const c180 = parseFloat(document.getElementById('c180_'+skuId).value)||0;
+  const p180 = parseFloat(document.getElementById('p180_'+skuId).value)||0;
+  const t180 = parseFloat(document.getElementById('t180_'+skuId).value)||0;
+  const c160 = parseFloat(document.getElementById('c160_'+skuId).value)||0;
+  const p160 = parseFloat(document.getElementById('p160_'+skuId).value)||0;
+  const t160 = parseFloat(document.getElementById('t160_'+skuId).value)||0;
+  const total = Math.round(c180*p180*t180 + c160*p160*t160);
+  document.getElementById('total_'+skuId).textContent = total.toLocaleString('es-VE');
+}
+
+async function guardarCalculo(skuId, calcId) {
+  const payload = {
+    sku_periodo_id: skuId,
+    caras_180: parseInt(document.getElementById('c180_'+skuId).value)||0,
+    prof_180: parseInt(document.getElementById('p180_'+skuId).value)||2,
+    tiendas_180: parseInt(document.getElementById('t180_'+skuId).value)||0,
+    caras_160: parseInt(document.getElementById('c160_'+skuId).value)||0,
+    prof_160: parseInt(document.getElementById('p160_'+skuId).value)||1,
+    tiendas_160: parseInt(document.getElementById('t160_'+skuId).value)||0,
+    observaciones: document.getElementById('obs_'+skuId).value,
+    updated_at: new Date().toISOString(),
+  };
+  if (calcId) await sb.from('calculo_a1').update(payload).eq('id', calcId);
+  else await sb.from('calculo_a1').insert(payload);
+}
+
+async function aprobarCalculo(skuId, calcId) {
+  await guardarCalculo(skuId, calcId);
+  const upd = { estado:'aprobado', aprobado_por: currentUser.id, aprobado_at: new Date().toISOString() };
+  if (calcId) await sb.from('calculo_a1').update(upd).eq('id', calcId);
+  else {
+    const { data } = await sb.from('calculo_a1').select('id').eq('sku_periodo_id', skuId).single();
+    if (data) await sb.from('calculo_a1').update(upd).eq('id', data.id);
+  }
+  renderRetailMedia();
+}
+
+// ════════════════════════════════════════
+//  VISTA REABASTECIMIENTO
+// ════════════════════════════════════════
+async function renderReabastecimiento() {
+  document.getElementById('topSection').textContent = 'Panel de control';
+  const main = document.getElementById('mainContent');
+  if (!periodoActivo) {
+    main.innerHTML = `<div class="empty"><div class="empty-icon">📋</div>No hay período activo.</div>`;
+    return;
+  }
+  const { data: skus } = await sb.from('skus_periodo').select(`*, calculo_a1(*)`).eq('periodo_id', periodoActivo.id).order('plancha');
+  const { data: hist } = await sb.from('historial').select('*').eq('periodo_id', periodoActivo.id).order('created_at',{ascending:false}).limit(10);
+
+  const aprobados = skus ? skus.filter(s => s.calculo_a1?.[0]?.estado==='aprobado') : [];
+  const totalUnid = aprobados.reduce((sum,s) => sum + (s.calculo_a1?.[0]?.total_unidades||0), 0);
+
+  main.innerHTML = `
+    ${bannerPeriodo()}
+    <div class="metrics">
+      <div class="metric"><div class="metric-label">SKUs totales</div><div class="metric-value">${skus?.length||0}</div></div>
+      <div class="metric"><div class="metric-label">Aprobados</div><div class="metric-value" style="color:var(--green)">${aprobados.length}</div></div>
+      <div class="metric"><div class="metric-label">Unidades A1</div><div class="metric-value">${totalUnid.toLocaleString('es-VE')}</div><div class="metric-sub">total período</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Estado por SKU</span></div>
+      <div class="card-body">
+        ${skus && skus.length > 0 ? skus.map(s => {
+          const calc = s.calculo_a1?.[0];
+          const aprobado = calc?.estado === 'aprobado';
+          return `<div class="sku-item">
+            <div>
+              <div class="sku-code">${s.sku}</div>
+              <div class="sku-name">${s.nombre||'—'}</div>
+              <div class="sku-tags">
+                <span class="tag tag-plancha">${s.plancha}</span>
+                ${aprobado ? `<span class="tag tag-tiendas">${(calc.total_unidades||0).toLocaleString('es-VE')} unid.</span>` : ''}
+              </div>
+            </div>
+            <span class="badge ${aprobado?'b-aprobado':'b-pendiente'}">${aprobado?'Aprobado':'Pendiente'}</span>
+          </div>`;
+        }).join('') : '<div class="empty">Sin SKUs cargados</div>'}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Acciones</span></div>
+      <div class="card-body">
+        <div class="notif-item" onclick="subirSS()">
+          <div class="notif-left">
+            <div class="notif-icon" style="background:var(--lb)">📊</div>
+            <div><div style="font-size:13px;font-weight:500">Actualizar Stock Status</div><div style="font-size:11px;color:var(--g400)">Subir nuevo SS desde BI Publisher</div></div>
+          </div>
+          <span style="color:var(--g400)">›</span>
+        </div>
+        <div class="notif-item" onclick="notificarProveedor()">
+          <div class="notif-left">
+            <div class="notif-icon" style="background:#E8F5E9">📧</div>
+            <div><div style="font-size:13px;font-weight:500">Notificar al proveedor</div><div style="font-size:11px;color:var(--g400)">Enviar OC con unidades aprobadas</div></div>
+          </div>
+          <span style="color:var(--g400)">›</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="card-title">Tracker del período</span></div>
+      <div class="card-body">
+        <ul class="tracker-list">
+          ${trackerItem('Comercial cargó los SKUs', skus && skus.length > 0, '#4472C4')}
+          ${trackerItem('Retail Media calculó unidades A1', aprobados.length === skus?.length && skus?.length > 0, '#E8A827')}
+          ${trackerItem('OC emitida al proveedor', false, '#E65100')}
+          ${trackerItem('Proveedor despachó a CENDIS', false, '#C0392B')}
+          ${trackerItem('Llenado de cadena completado', false, '#2E7D32')}
+        </ul>
+      </div>
+    </div>
+  `;
+}
+
+function trackerItem(label, ok, color) {
+  return `<li class="tracker-item">
+    <div class="t-dot" style="background:${ok ? color : '#dee2e6'}"></div>
+    <span class="t-label">${label}</span>
+    <span class="t-status ${ok?'ts-ok':'ts-pending'}">${ok?'Listo':'Pendiente'}</span>
+  </li>`;
+}
+
+function subirSS() {
+  alert('Para actualizar el Stock Status:\n\n1. Exporta el SS desde BI Publisher como .xlsx\n2. Súbelo a la carpeta "SS Diario" en Google Drive\n3. El sistema lo procesará automáticamente\n\n(Funcionalidad de importación automática próximamente)');
+}
+
+function notificarProveedor() {
+  alert('Funcionalidad de correo automático al proveedor.\n\nEsta acción enviará la OC con las unidades aprobadas por Retail Media.');
+}
+
+// ── HELPERS ──
+function bannerPeriodo() {
+  if (!periodoActivo) return '';
+  return `<div class="periodo-banner">
+    <div><div class="pb-label">Período activo</div><div class="pb-value">${periodoActivo.nombre}</div></div>
+    <span class="pb-badge">${periodoActivo.fecha_inicio} → ${periodoActivo.fecha_fin}</span>
+  </div>`;
+}
+
+function skuCard(s) {
+  const esEstrella = s.plancha === 'Plancha 1 (estrella)';
+  return `<div class="sku-item">
+    <div style="flex:1;cursor:pointer" onclick="verDetalleSKU(${JSON.stringify(s).replace(/"/g,'&quot;')})">
+      <div class="sku-code">${s.sku}</div>
+      <div class="sku-name">${s.nombre || '<span style="color:#adb5bd">Sin nombre</span>'}</div>
+      <div class="sku-tags">
+        ${esEstrella ? '<span class="tag tag-estrella">⭐ Estrella</span>' : `<span class="tag tag-plancha">${s.plancha}</span>`}
+        ${s.proveedor ? `<span class="tag tag-prov">${s.proveedor}</span>` : ''}
+        <span class="tag tag-tiendas">${s.tiendas_asociadas || 0} tiendas</span>
+        ${s.descuento_pct ? `<span class="tag" style="background:#FFF3E0;color:#E65100;border:1px solid #FFCC80">${s.descuento_pct}% desc.</span>` : ''}
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn btn-outline btn-sm" style="color:var(--g600)" onclick="verDetalleSKU(${JSON.stringify(s).replace(/"/g,'&quot;')})">Ver</button>
+      <button class="btn btn-outline btn-sm" onclick="eliminarSKU('${s.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+function verDetalleSKU(s) {
+  const modal = document.createElement('div');
+  modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px';
+  modal.onclick = function(e) { if(e.target===modal) modal.remove(); };
+
+  const descHTML = s.descuento_pct
+    ? '<div style="background:#FFF3E0;border-radius:8px;padding:12px"><div style="font-size:10px;color:#E65100;margin-bottom:4px;text-transform:uppercase;font-weight:600">Descuento</div><div style="font-size:18px;font-weight:600;color:#E65100">' + s.descuento_pct + '%</div></div>'
+    : '';
+  const obsHTML = s.observaciones
+    ? '<div style="background:#f8f9fa;border-radius:8px;padding:12px;grid-column:1/-1"><div style="font-size:10px;color:#adb5bd;margin-bottom:4px;text-transform:uppercase;font-weight:600">Observaciones</div><div style="font-size:13px">' + s.observaciones + '</div></div>'
+    : '';
+
+  modal.innerHTML =
+    '<div style="background:#fff;border-radius:12px;padding:24px;max-width:500px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">' +
+        '<div>' +
+          '<div style="font-size:11px;color:#adb5bd;font-family:monospace;margin-bottom:2px">' + s.sku + '</div>' +
+          '<div style="font-size:16px;font-weight:600">' + (s.nombre||'Sin nombre') + '</div>' +
+        '</div>' +
+        '<button onclick="this.closest('[style*=fixed]').remove()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#adb5bd">&#x2715;</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+        '<div style="background:#f8f9fa;border-radius:8px;padding:12px">' +
+          '<div style="font-size:10px;color:#adb5bd;margin-bottom:4px;text-transform:uppercase;font-weight:600">Plancha</div>' +
+          '<div style="font-size:13px;font-weight:500">' + (s.plancha||'—') + '</div>' +
+        '</div>' +
+        '<div style="background:#f8f9fa;border-radius:8px;padding:12px">' +
+          '<div style="font-size:10px;color:#adb5bd;margin-bottom:4px;text-transform:uppercase;font-weight:600">Tiendas</div>' +
+          '<div style="font-size:13px;font-weight:500">' + (s.tiendas_asociadas||0) + '</div>' +
+        '</div>' +
+        '<div style="background:#f8f9fa;border-radius:8px;padding:12px;grid-column:1/-1">' +
+          '<div style="font-size:10px;color:#adb5bd;margin-bottom:4px;text-transform:uppercase;font-weight:600">Proveedor</div>' +
+          '<div style="font-size:13px;font-weight:500">' + (s.proveedor||'—') + '</div>' +
+        '</div>' +
+        descHTML + obsHTML +
+      '</div>' +
+    '</div>';
+
+  document.body.appendChild(modal);
+}
+
+// Iniciar la app cuando carga
+init();
